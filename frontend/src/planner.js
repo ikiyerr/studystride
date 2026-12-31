@@ -28,12 +28,27 @@ function dateKey(date) {
 export function generatePlan(
   assignments,
   dailyMinutes,
-  blockMinutes = 45
+  blockMinutes = 45,
+  completedSessions = []
 ) {
-  const tasks = assignments.map(assignment => ({
-    ...assignment,
-    remaining: assignment.minutes
-  }));
+  const tasks = assignments.map(assignment => {
+    const completedMinutes = completedSessions
+      .filter(session =>
+        session.assignmentId === assignment.id
+      )
+      .reduce((total, session) =>
+        total + session.minutes,
+        0
+      );
+
+    return {
+      ...assignment,
+      remaining: Math.max(
+        0,
+        assignment.minutes - completedMinutes
+      )
+    };
+  });
 
   const today = dateKey(new Date());
   const plan = [];
@@ -43,7 +58,15 @@ export function generatePlan(
     date.setDate(date.getDate() + day);
 
     const currentDate = dateKey(date);
-    let minutesLeft = dailyMinutes;
+    const completedToday = completedSessions
+        .filter(session => session.date === currentDate)
+        .reduce((total, session) => total + session.minutes, 0);
+
+    let minutesLeft = Math.max(
+    0,
+    dailyMinutes - completedToday
+    );
+    
     const sessions = [];
 
     while (minutesLeft > 0) {
